@@ -3,7 +3,7 @@ using EaglesJungscharen.Azure.ServiceSurvey.Models.Dtos;
 
 namespace EaglesJungscharen.Azure.ServiceSurvey.Services;
 
-public interface IMeService
+public interface IExtendedMeService
 {
-    Task<MeDto> GetMeDtoAsync(ClaimsPrincipal user, string userId);
+    Task<ExtendedMeDto> GetExtendedMeDtoAsync(ClaimsPrincipal user, string userId);
 }

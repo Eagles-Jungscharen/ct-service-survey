@@ -1,4 +1,4 @@
-import { MeDto } from "@ct-service-survey/shared";
+import { ExtendedMeDto } from "@ct-service-survey/shared";
 import React from "react";
 import { useAuth } from "react-oidc-context";
 
@@ -8,7 +8,7 @@ import { meApi } from "../services/api";
 export const AppAuthContextProvider: React.FunctionComponent<React.PropsWithChildren> = (props: React.PropsWithChildren) => {
   const { children } = props;
   const oidc = useAuth();
-  const [me, setMe] = React.useState<MeDto | null>(null);
+  const [me, setMe] = React.useState<ExtendedMeDto | null>(null);
   const [meLoading, setMeLoading] = React.useState(false);
   const [prvIsAuthenticated, setPrvIsAuthenticated] = React.useState(false);
 

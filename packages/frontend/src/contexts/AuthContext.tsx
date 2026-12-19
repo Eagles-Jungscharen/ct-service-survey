@@ -1,4 +1,4 @@
-import type { MeDto } from '@ct-service-survey/shared'
+import type { ExtendedMeDto } from '@ct-service-survey/shared'
 import { useAuth, AuthContextProps } from 'react-oidc-context'
 
 import { useMe } from '../hooks/useMe'
@@ -8,8 +8,8 @@ export const useAuthContext = (): AuthContextProps => {
   return useAuth()
 }
 
-// User-Info-Interface (kompatibel mit MeDto)
-export type UserInfo = MeDto
+// User-Info-Interface (kompatibel mit ExtendedMeDto)
+export type UserInfo = ExtendedMeDto
 
 export function useUserInfo(): UserInfo | null {
   const auth = useAuth()
@@ -25,7 +25,7 @@ export function useUserInfo(): UserInfo | null {
     return null
   }
 
-  // MeDto vom Backend zurückgeben
+  // ExtendedMeDto vom Backend zurückgeben
   return meDto ?? null
 }
 

@@ -12,7 +12,7 @@ public class StaffingPlanPreferencesFunction(
     ILogger<StaffingPlanPreferencesFunction> logger,
     IStaffingPlanPreferencesService preferencesService,
     IMemoryCache cache,
-    IMeService meService) : AbstractFunctionBase(logger, cache, meService)
+    IExtendedMeService meService) : AbstractFunctionBase(logger, cache, meService)
 {
     private readonly ILogger<StaffingPlanPreferencesFunction> _typedLogger = logger;
     private readonly IStaffingPlanPreferencesService _preferencesService = preferencesService;

@@ -6,12 +6,13 @@ using GuedesPlace.AzureTools.Configuration.Extensions;
 using GuedesPlace.AzureTools.Tables;
 using EaglesJungscharen.Azure.ServiceSurvey.Models.Entities;
 using EaglesJungscharen.Azure.ServiceSurvey.Services;
-using EaglesJungscharen.Azure.ServiceSurvey.Models;
 using EaglesJungscharen.Azure.ChurchToolIDPServices.Middleware;
 using Microsoft.Azure.Functions.Worker.Builder;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using EaglesJungscharen.Azure.ChurchToolIDPServices.Services;
+using PackageIMeService = EaglesJungscharen.Azure.ChurchToolIDPServices.Services.IMeService;
+using PackageMeService = EaglesJungscharen.Azure.ChurchToolIDPServices.Services.MeService;
 
 var builder = FunctionsApplication.CreateBuilder(args);
 
@@ -39,15 +40,11 @@ var oidcAuthorityUrl = configuration["OIDC_AUTHORITY_URL"]
 var idpStorageConnectionString = configuration["CHURCHTOOL_IDP_STORAGE_CONNECTION_STRING"]
     ?? throw new InvalidOperationException("CHURCHTOOL_IDP_STORAGE_CONNECTION_STRING is not configured.");
 
-services.Configure<ServiceSurveyConfiguration>(config =>
-{
-    config.ChurchToolAdminGroupId = configuration["CHURCHTOOL_ADMIN_GROUP_ID"]!;
-});
-
 services.AddChurchToolIDPServices(
     churchToolUrl: churchToolUrl,
     oidcAuthorityUrl: oidcAuthorityUrl,
-    churchToolIDPStorageConnectionString: idpStorageConnectionString
+    churchToolIDPStorageConnectionString: idpStorageConnectionString,
+    adminGroupIds: [configuration["CHURCHTOOL_ADMIN_GROUP_ID"]!]
 );
 services.AddHttpClient<ChurchToolsClientFactory>()
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false });
@@ -74,7 +71,8 @@ services.AddKeyedSingleton("SurveyStorage", surveyTableService);
 services.AddScoped<ISurveyService, SurveyService>();
 services.AddScoped<IResponseService, ResponseService>();
 services.AddScoped<IAssignmentService, AssignmentService>();
-services.AddScoped<IMeService, MeService>();
+services.AddScoped<PackageIMeService, PackageMeService>();
+services.AddScoped<IExtendedMeService, ExtendedMeService>();
 services.AddScoped<IChurchToolsService, ChurchToolsService>();
 services.AddScoped<IStaffingPlanPreferencesService, StaffingPlanPreferencesService>();
 services.AddScoped<AccessTagGenerator>();

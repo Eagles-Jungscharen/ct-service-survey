@@ -53,12 +53,17 @@ Gibt Informationen über den aktuell eingeloggten Benutzer zurück.
   "userId": "12345",
   "displayName": "Max Mustermann",
   "isAdmin": true,
+  "roles": ["admin"],
   "groups": [
     {
       "id": "1",
       "title": "Teamleiter"
     }
   ],
+  "firstName": "Max",
+  "lastName": "Mustermann",
+  "eMail": "max@example.org",
+  "churchToolsPersonId": 12345,
   "editableServiceGroupIds": [12, 15]
 }
 ```
@@ -67,9 +72,14 @@ Gibt Informationen über den aktuell eingeloggten Benutzer zurück.
 - `userId` (string): ChurchTools Person-ID
 - `displayName` (string): Anzeigename des Benutzers
 - `isAdmin` (boolean): Admin-Status basierend auf Gruppenmitgliedschaft
+- `roles` (string[]): Aus Gruppen abgeleitete Rollen
 - `groups` (GroupDto[]): ChurchTools-Gruppen des Benutzers
   - `id` (string): Gruppen-ID
   - `title` (string): Gruppenname
+- `firstName` (string): Vorname des Benutzers
+- `lastName` (string): Nachname des Benutzers
+- `eMail` (string, optional): E-Mail-Adresse des Benutzers
+- `churchToolsPersonId` (number, optional): Numerische ChurchTools-Person-ID
 - `editableServiceGroupIds` (number[]): IDs der Dienstgruppen, deren Dienste der Benutzer planend bearbeiten darf
 
 **Fehler:**

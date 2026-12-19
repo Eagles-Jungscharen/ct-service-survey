@@ -15,7 +15,7 @@ public class ResponsesFunction(
     IResponseService responseService,
     IConfiguration configuration,
     IMemoryCache cache,
-    IMeService meService) : AbstractFunctionBase(logger, cache, meService)
+    IExtendedMeService meService) : AbstractFunctionBase(logger, cache, meService)
 {
     private readonly ILogger<ResponsesFunction> _logger = logger;
     private readonly IResponseService _responseService = responseService;

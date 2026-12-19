@@ -11,8 +11,8 @@
   
   <ItemGroup>
     <PackageReference Include="Azure.Storage.Blobs" Version="12.29.1" />
-    <PackageReference Include="EaglesJungscharen.Azure.ChurchToolIDPServices" Version="1.0.0" />
-    <PackageReference Include="Fegmm.ChurchTools" Version="1.0.20" />
+    <PackageReference Include="EaglesJungscharen.Azure.ChurchToolIDPServices" Version="1.2.1" />
+    <PackageReference Include="Fegmm.ChurchTools" Version="2.0.12" />
     <PackageReference Include="GuedesPlace.AzureTools" Version="1.2.2" />
     <PackageReference Include="Microsoft.ApplicationInsights.WorkerService" Version="2.23.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.10" />

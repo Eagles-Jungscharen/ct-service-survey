@@ -9,7 +9,7 @@ var nullabilityContext = new NullabilityInfoContext();
 var exportedTypes = new[]
 {
     typeof(ErrorRecord),
-    typeof(MeDto),
+    typeof(ExtendedMeDto),
     typeof(GroupDto),
     typeof(StaffingPlanPreferencesDto),
     typeof(SaveStaffingPlanPreferencesRequest),

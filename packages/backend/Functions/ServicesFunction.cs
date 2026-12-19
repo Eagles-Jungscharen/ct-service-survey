@@ -13,7 +13,7 @@ namespace EaglesJungscharen.Azure.ServiceSurvey.Functions;
 /// <summary>
 /// Azure Function für ChurchTools Services (Dienste)
 /// </summary>
-public class ServicesFunction(ILogger<ServicesFunction> logger, IChurchToolsService churchToolsService, IMemoryCache cache, IMeService meService) : AbstractFunctionBase(logger, cache, meService)
+public class ServicesFunction(ILogger<ServicesFunction> logger, IChurchToolsService churchToolsService, IMemoryCache cache, IExtendedMeService meService) : AbstractFunctionBase(logger, cache, meService)
 {
     private readonly ILogger<ServicesFunction> _logger = logger;
     private readonly IChurchToolsService _churchToolsService = churchToolsService;

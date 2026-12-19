@@ -1,11 +1,11 @@
-import type { MeDto, SaveStaffingPlanPreferencesRequest, StaffingPlanPreferencesDto } from '@ct-service-survey/shared'
+import type { ExtendedMeDto, SaveStaffingPlanPreferencesRequest, StaffingPlanPreferencesDto } from '@ct-service-survey/shared'
 
 import { apiClient } from './client'
 
 export const meApi = {
   // Aktuelle Benutzerinformationen abrufen
-  getMe: async (token: string): Promise<MeDto> => {
-    return apiClient.get<MeDto>('/api/me', token)
+  getMe: async (token: string): Promise<ExtendedMeDto> => {
+    return apiClient.get<ExtendedMeDto>('/api/me', token)
   },
 
   // Einsatzplan-Präferenzen abrufen

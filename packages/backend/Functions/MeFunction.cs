@@ -11,12 +11,12 @@ namespace EaglesJungscharen.Azure.ServiceSurvey.Functions;
 
 public class MeFunction(
     IMemoryCache cache,
-    IMeService meService,
+    IExtendedMeService meService,
     ILogger<MeFunction> logger)
 {
     private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(5);
     private readonly IMemoryCache _cache = cache;
-    private readonly IMeService _meService = meService;
+    private readonly IExtendedMeService _meService = meService;
     private readonly ILogger<MeFunction> _logger = logger;
 
     [Function("Me_Get")]
@@ -31,13 +31,13 @@ public class MeFunction(
             { StatusCode = StatusCodes.Status401Unauthorized };
 
         var cacheKey = $"me_{userId}";
-        if (_cache.TryGetValue(cacheKey, out MeDto? cached) && cached is not null)
+        if (_cache.TryGetValue(cacheKey, out ExtendedMeDto? cached) && cached is not null)
         {
             _logger.LogInformation("MeDto für Benutzer {UserId} aus Cache geladen.", userId);
             return new OkObjectResult(cached);
         }
 
-        var meDto = await _meService.GetMeDtoAsync(req.HttpContext.User, userId);
+        var meDto = await _meService.GetExtendedMeDtoAsync(req.HttpContext.User, userId);
         _cache.Set(cacheKey, meDto, CacheTtl);
         _logger.LogInformation("MeDto für Benutzer {UserId} in Cache gespeichert (TTL: {Ttl}).", userId, CacheTtl);
         return new OkObjectResult(meDto);

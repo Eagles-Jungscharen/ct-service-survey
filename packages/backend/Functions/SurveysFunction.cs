@@ -10,7 +10,7 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace EaglesJungscharen.Azure.ServiceSurvey.Functions;
 
-public class SurveysFunction(ILogger<SurveysFunction> logger, ISurveyService surveyService, IChurchToolsService churchToolsService, IConfiguration configuration, IMemoryCache cache, IMeService meService) : AbstractFunctionBase(logger, cache, meService)
+public class SurveysFunction(ILogger<SurveysFunction> logger, ISurveyService surveyService, IChurchToolsService churchToolsService, IConfiguration configuration, IMemoryCache cache, IExtendedMeService meService) : AbstractFunctionBase(logger, cache, meService)
 {
     private readonly ILogger<SurveysFunction> _logger = logger;
     private readonly ISurveyService _surveyService = surveyService;

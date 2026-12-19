@@ -9,13 +9,13 @@ using EaglesJungscharen.Azure.ServiceSurvey.Models.Dtos;
 using EaglesJungscharen.Azure.ServiceSurvey.Services;
 namespace EaglesJungscharen.Azure.ServiceSurvey.Functions;
 
-public abstract class AbstractFunctionBase(ILogger logger, IMemoryCache cache, IMeService meService)
+public abstract class AbstractFunctionBase(ILogger logger, IMemoryCache cache, IExtendedMeService meService)
 {
     protected readonly ILogger _logger = logger;
     protected readonly IMemoryCache _cache = cache;
-    protected readonly IMeService _meService = meService;
+    protected readonly IExtendedMeService _meService = meService;
 
-    protected async Task<IActionResult> ExecuteAsync(HttpRequest req, Func<HttpRequest, MeDto, Task<IActionResult>> handler)
+    protected async Task<IActionResult> ExecuteAsync(HttpRequest req, Func<HttpRequest, ExtendedMeDto, Task<IActionResult>> handler)
     {
         var userId = req.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
             ?? req.HttpContext.User.FindFirstValue("sub");
@@ -37,7 +37,7 @@ public abstract class AbstractFunctionBase(ILogger logger, IMemoryCache cache, I
         }
     }
     
-    protected async Task<IActionResult> ExecuteAsAdminAsync(HttpRequest req, Func<HttpRequest, MeDto, Task<IActionResult>> handler)
+    protected async Task<IActionResult> ExecuteAsAdminAsync(HttpRequest req, Func<HttpRequest, ExtendedMeDto, Task<IActionResult>> handler)
     {
         var userId = req.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
             ?? req.HttpContext.User.FindFirstValue("sub");
@@ -62,15 +62,15 @@ public abstract class AbstractFunctionBase(ILogger logger, IMemoryCache cache, I
             { StatusCode = StatusCodes.Status500InternalServerError };
         }
     }
-    private async Task<MeDto> FindMeDtoAsync(HttpRequest req, string userId)
+    private async Task<ExtendedMeDto> FindMeDtoAsync(HttpRequest req, string userId)
     {
         var cacheKey = $"me_{userId}";
-        if (_cache.TryGetValue(cacheKey, out MeDto? cached) && cached is not null)
+        if (_cache.TryGetValue(cacheKey, out ExtendedMeDto? cached) && cached is not null)
         {
             _logger.LogInformation("MeDto für Benutzer {UserId} aus Cache geladen.", userId);
             return cached;
         }
-        var meDto = await _meService.GetMeDtoAsync(req.HttpContext.User, userId);
+        var meDto = await _meService.GetExtendedMeDtoAsync(req.HttpContext.User, userId);
         _cache.Set(cacheKey, meDto, TimeSpan.FromMinutes(30));
         return meDto;
     }

@@ -63,6 +63,19 @@ export interface ErrorRecord {
   errorCode: number;
 }
 
+export interface ExtendedMeDto {
+  userId: string;
+  displayName: string;
+  isAdmin: boolean;
+  roles: string[];
+  groups: GroupDto[];
+  firstName: string;
+  lastName: string;
+  eMail?: string;
+  churchToolsPersonId?: number;
+  editableServiceGroupIds: number[];
+}
+
 export interface FetchEventsRequest {
   startDate: string;
   endDate: string;
@@ -76,14 +89,6 @@ export interface FetchEventsResponse {
 export interface GroupDto {
   id: string;
   title: string;
-}
-
-export interface MeDto {
-  userId: string;
-  displayName: string;
-  isAdmin: boolean;
-  groups: GroupDto[];
-  editableServiceGroupIds: number[];
 }
 
 export interface MyAssignmentDto {
