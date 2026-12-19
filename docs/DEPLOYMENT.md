@@ -122,7 +122,7 @@ az storage blob upload-batch \
 
 ```powershell
 cd infrastructure/scripts
-./deploy-code.ps1 -Target Frontend
+./deploy-code-frontend.ps1
 ```
 
 ### Backend
@@ -146,7 +146,7 @@ func azure functionapp publish <function-app-name>
 
 ```powershell
 cd infrastructure/scripts
-./deploy-code.ps1 -Target Backend
+./deploy-code-backend.ps1
 ```
 
 ### Komplettes Deployment
@@ -154,8 +154,8 @@ cd infrastructure/scripts
 Deployment von Frontend und Backend in einem Schritt:
 
 ```powershell
-cd infrastructure/scripts
-./deploy-code.ps1 -Target All
+npm run deploy:frontend
+npm run deploy:backend
 ```
 
 ## Umgebungsvariablen (Production)

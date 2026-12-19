@@ -1,14 +1,14 @@
-import { FluentProvider, webLightTheme } from '@fluentui/react-components'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import App from './App.tsx'
+import { AppThemeProvider } from './components/AppThemeProvider.tsx'
 import './styles/App.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <FluentProvider theme={webLightTheme}>
+    <AppThemeProvider>
       <App />
-    </FluentProvider>
+    </AppThemeProvider>
   </StrictMode>,
 )

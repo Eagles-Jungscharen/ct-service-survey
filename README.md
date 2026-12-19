@@ -81,6 +81,12 @@ npm run sync:env
 
 Der Sync schreibt die Werte nach `packages/frontend/.env.local` und `packages/backend/local.settings.json`.
 
+Hinweis zum Frontend-Theme:
+- Standard: Browser-basiert (`webLightTheme` / `webDarkTheme` über `prefers-color-scheme`)
+- Production-Build: `VITE_USE_CUSTOM_THEME=true` aktiviert das Custom Theme
+- Die Fluent-Brand-Varianten (`VITE_FLUENT_BRAND_10` bis `VITE_FLUENT_BRAND_160`) kommen aus den Build-Umgebungsvariablen
+- HEX-Werte mit `#` in `.env` immer in Anführungszeichen setzen (z. B. `"#EA3722"`)
+
 4. **Azurite starten** (Azure Storage Emulator)
 
 ```bash
@@ -154,6 +160,10 @@ npm run build:shared       # Shared Types kompilieren
 npm run build:all          # Alle Packages bauen
 npm run lint               # Alle Packages linten
 npm run clean              # Build-Artefakte löschen
+
+# Deployment
+npm run deploy:frontend    # Frontend deployen (benötigt infrastructure.local)
+npm run deploy:backend     # Backend deployen (benötigt infrastructure.local)
 ```
 
 ### Typen hinzufügen oder ändern

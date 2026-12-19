@@ -2,12 +2,23 @@
 
 Dieses Verzeichnis wird PowerShell-Scripts für Deployment-Prozesse enthalten.
 
-## Geplante Scripts
+## Verfügbare Scripts
 
 - `deploy.ps1` - Deploy Infrastructure (Bicep), schreibt infrastructure.local
-- `deploy-code.ps1` - Deploy Frontend/Backend Code
+- `deploy-code-frontend.ps1` - Build + Deploy Frontend-Code in den Static-Website-Storage
+- `deploy-code-backend.ps1` - Build + Deploy Backend-Code in die Azure Function App
 - `setup-custom-domains.ps1` - Optional: Custom Domain Setup
 
 ## Verwendung
 
-Details folgen in der Implementierungsphase.
+```powershell
+# Frontend deployen
+./deploy-code-frontend.ps1
+
+# Backend deployen
+./deploy-code-backend.ps1
+
+# Optional mit umgebungsspezifischer Infrastrukturdatei
+./deploy-code-frontend.ps1 -InfrastructureFile infrastructure.dev.local
+./deploy-code-backend.ps1 -InfrastructureFile infrastructure.dev.local
+```
