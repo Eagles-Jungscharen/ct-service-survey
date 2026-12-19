@@ -29,6 +29,7 @@ export interface ChurchToolsEventDto {
   id: number;
   name: string;
   startDate: string;
+  serviceIds: number[];
   calendarId?: string;
   calendarName?: string;
 }

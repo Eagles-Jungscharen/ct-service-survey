@@ -7,6 +7,7 @@ public record ChurchToolsEventDto(
     int Id,
     string Name,
     DateTimeOffset StartDate,
+    List<int> ServiceIds,
     string? CalendarId,
     string? CalendarName);
 

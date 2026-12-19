@@ -57,7 +57,8 @@ public class ChurchToolsService(
         var eventsResponse = await ctClient.Events.GetAsEventsGetResponseAsync(config =>
         {
             config.QueryParameters.From = new DateOnly(from.Year, from.Month, from.Day);
-            config.QueryParameters.To = new DateOnly(to.Year, to.Month, to.Day);
+            // ChurchTools rechnet "to" bis Mitternacht am Anfang des Tages
+            config.QueryParameters.To = new DateOnly(to.Year, to.Month, to.Day).AddDays(1);
             config.QueryParameters.Include = "eventServices";
         });
 
@@ -78,6 +79,10 @@ public class ChurchToolsService(
                 e.Id!.Value,
                 e.Name!,
                 e.StartDate!.Value,
+                [.. e.EventServices!
+                    .Where(es => es.ServiceId.HasValue)
+                    .Select(es => es.ServiceId!.Value)
+                    .Distinct()],
                 e.Calendar?.DomainIdentifier,
                 e.Calendar?.Title))
             .OrderBy(e => e.StartDate)
