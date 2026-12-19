@@ -6,7 +6,9 @@ namespace EaglesJungscharen.Azure.ServiceSurvey.Models.Dtos;
 public record ChurchToolsEventDto(
     int Id,
     string Name,
-    DateTimeOffset StartDate);
+    DateTimeOffset StartDate,
+    string? CalendarId,
+    string? CalendarName);
 
 /// <summary>
 /// Request für das Abrufen von Events aus ChurchTools
@@ -14,7 +16,7 @@ public record ChurchToolsEventDto(
 public record FetchEventsRequest(
     DateTime StartDate,
     DateTime EndDate,
-    int ServiceId);
+    int? ServiceId);
 
 /// <summary>
 /// Response mit Events aus ChurchTools

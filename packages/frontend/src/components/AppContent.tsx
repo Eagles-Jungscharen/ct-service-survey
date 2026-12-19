@@ -5,6 +5,7 @@ import { ProtectedRoute } from './ProtectedRoute'
 import { UserMenu } from './UserMenu'
 import { useAppAuth } from '../hooks/useAppAuthContext'
 import { ActivateSurveyPage } from '../pages/ActivateSurveyPage'
+import { AdminStaffingPlanPage } from '../pages/AdminStaffingPlanPage'
 import { AdminSurveyManagePage } from '../pages/AdminSurveyManagePage'
 import { AssignmentsPage } from '../pages/AssignmentsPage'
 import { CallbackPage } from '../pages/CallbackPage'
@@ -89,6 +90,9 @@ export const AppContent: React.FunctionComponent = () => {
               {auth.isAdmin && <Link to="/admin/surveys" className={styles.navLink}>
                 Verwaltung
               </Link>}
+              {auth.isAdmin && <Link to="/admin/staffing-plan" className={styles.navLink}>
+                Einsatzplan
+              </Link>}
             </nav>
           </header>
         )}
@@ -156,6 +160,14 @@ export const AppContent: React.FunctionComponent = () => {
               element={
                 <ProtectedRoute requireAdmin>
                   <AssignmentsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/staffing-plan"
+              element={
+                <ProtectedRoute requireAdmin>
+                  <AdminStaffingPlanPage />
                 </ProtectedRoute>
               }
             />

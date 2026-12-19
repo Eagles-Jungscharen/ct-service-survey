@@ -246,7 +246,7 @@ public class SurveysFunction(ILogger<SurveysFunction> logger, ISurveyService sur
     }
 
     /// <summary>
-    /// POST /api/surveys/fetch-events - Holt Events aus ChurchTools für einen Zeitraum und Service
+    /// POST /api/surveys/fetch-events - Holt Events aus ChurchTools für einen Zeitraum (optional nach Service gefiltert)
     /// Nur für Admins zugänglich
     /// </summary>
     [Function("FetchEvents")]
@@ -264,7 +264,11 @@ public class SurveysFunction(ILogger<SurveysFunction> logger, ISurveyService sur
                 }
 
                 // Validierung
-                _logger.LogInformation("FetchEventsRequest: StartDate={StartDate}, EndDate={EndDate}, ServiceId={ServiceId}", fetchEventsRequest.StartDate, fetchEventsRequest.EndDate, fetchEventsRequest.ServiceId);
+                _logger.LogInformation(
+                    "FetchEventsRequest: StartDate={StartDate}, EndDate={EndDate}, ServiceId={ServiceId}",
+                    fetchEventsRequest.StartDate,
+                    fetchEventsRequest.EndDate,
+                    fetchEventsRequest.ServiceId);
                 if (fetchEventsRequest.StartDate >= fetchEventsRequest.EndDate)
                 {
                     return new BadRequestObjectResult(new ErrorRecord("Start-Datum muss vor End-Datum liegen.", 2004));

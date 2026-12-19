@@ -45,7 +45,7 @@ public class ChurchToolsService(
     /// <summary>
     /// Holt Events aus ChurchTools gefiltert nach Zeitraum und Service
     /// </summary>
-    public async Task<List<ChurchToolsEventDto>> FetchEventsAsync(DateTime from, DateTime to, int serviceId)
+    public async Task<List<ChurchToolsEventDto>> FetchEventsAsync(DateTime from, DateTime to, int? serviceId)
     {
         _logger.LogInformation(
             "Fetching events from ChurchTools: From={From}, To={To}, ServiceId={ServiceId}",
@@ -67,17 +67,19 @@ public class ChurchToolsService(
             return [];
         }
 
-        // Filtern: Nur Events die den gesuchten Service in eventServices haben
+        // Filtern: Optional auf Service-ID einschränken
         var filteredEvents = eventsResponse.Data
             .Where(e => e.Id.HasValue
                 && !string.IsNullOrEmpty(e.Name)
                 && e.StartDate.HasValue
                 && e.EventServices != null
-                && e.EventServices.Any(es => es.ServiceId == serviceId))
+                && (serviceId == null || e.EventServices.Any(es => es.ServiceId == serviceId)))
             .Select(e => new ChurchToolsEventDto(
                 e.Id!.Value,
                 e.Name!,
-                e.StartDate!.Value))
+                e.StartDate!.Value,
+                e.Calendar?.DomainIdentifier,
+                e.Calendar?.Title))
             .OrderBy(e => e.StartDate)
             .ToList();
 

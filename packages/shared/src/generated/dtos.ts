@@ -29,6 +29,8 @@ export interface ChurchToolsEventDto {
   id: number;
   name: string;
   startDate: string;
+  calendarId?: string;
+  calendarName?: string;
 }
 
 export interface CreateServiceDateRequest {
@@ -55,7 +57,7 @@ export interface ErrorRecord {
 export interface FetchEventsRequest {
   startDate: string;
   endDate: string;
-  serviceId: number;
+  serviceId?: number;
 }
 
 export interface FetchEventsResponse {

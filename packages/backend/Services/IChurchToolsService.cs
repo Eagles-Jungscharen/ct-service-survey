@@ -17,9 +17,9 @@ public interface IChurchToolsService
     /// </summary>
     /// <param name="from">Start-Datum</param>
     /// <param name="to">End-Datum</param>
-    /// <param name="serviceId">Service-ID zum Filtern</param>
-    /// <returns>Liste von Events die dem Service zugeordnet sind</returns>
-    Task<List<ChurchToolsEventDto>> FetchEventsAsync(DateTime from, DateTime to, int serviceId);
+    /// <param name="serviceId">Optionale Service-ID zum Filtern</param>
+    /// <returns>Liste von Events (optional auf Service gefiltert)</returns>
+    Task<List<ChurchToolsEventDto>> FetchEventsAsync(DateTime from, DateTime to, int? serviceId);
 
     /// <summary>
     /// Sucht Personen in ChurchTools nach Name oder E-Mail
