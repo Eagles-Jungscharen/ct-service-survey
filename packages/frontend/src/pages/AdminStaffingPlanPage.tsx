@@ -1,4 +1,4 @@
-import type { ChurchToolsEventDto } from '@ct-service-survey/shared';
+import type { AssignmentDto, ChurchToolsEventDto } from '@ct-service-survey/shared';
 import {
   Button,
   Card,
@@ -11,7 +11,6 @@ import {
   DataGridRow,
   Dropdown,
   Field,
-  Input,
   Option,
   Spinner,
   Text,
@@ -20,31 +19,42 @@ import {
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
+import { useQueries } from '@tanstack/react-query';
 import React from 'react';
 
+import { useAppAuth } from '../hooks/useAppAuthContext';
 import { useServices } from '../hooks/useServices';
 import { useSurveys, useFetchChurchToolsEvents } from '../hooks/useSurveys';
+import { assignmentsApi } from '../services/api';
+import { ApiError } from '../services/api/client';
 
 type SemesterValue = 'h1' | 'h2';
 
 interface StaffingRow {
-  id: number;
+  eventId: number;
   startDate: string;
   name: string;
   calendarDisplay: string;
-  servicesDisplay: string;
-  plannedEntries: number;
+  assignedAll: string;
 }
+
+interface CalendarOption {
+  key: string;
+  label: string;
+}
+
+const STORAGE_CALENDAR_KEYS = 'staffing-plan-selected-calendar-keys';
+const STORAGE_SERVICE_IDS = 'staffing-plan-selected-service-ids';
 
 const useStyles = makeStyles({
   container: {
     padding: tokens.spacingVerticalXXL,
-    maxWidth: '1200px',
+    maxWidth: '1400px',
     margin: '0 auto',
   },
   filterRow: {
     display: 'grid',
-    gridTemplateColumns: '1fr 220px 140px auto',
+    gridTemplateColumns: '320px 220px 140px auto',
     gap: tokens.spacingHorizontalM,
     alignItems: 'end',
     marginTop: tokens.spacingVerticalL,
@@ -61,14 +71,14 @@ const useStyles = makeStyles({
     rowGap: tokens.spacingVerticalS,
     marginTop: tokens.spacingVerticalS,
   },
-  hintRow: {
-    marginBottom: tokens.spacingVerticalM,
-  },
   grid: {
     marginTop: tokens.spacingVerticalM,
   },
   errorText: {
     color: tokens.colorPaletteRedForeground1,
+  },
+  infoText: {
+    color: tokens.colorNeutralForeground2,
   },
   emptyState: {
     marginTop: tokens.spacingVerticalL,
@@ -105,8 +115,53 @@ const formatDateWithTime = (date: string): string => {
   });
 };
 
+const getCalendarKey = (event: ChurchToolsEventDto): string => event.calendarId ?? '__unknown__';
+
+const readStoredNumbers = (key: string): number[] => {
+  const raw = localStorage.getItem(key);
+  if (!raw) {
+    return [];
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+
+    return parsed.map((item) => Number(item)).filter((item) => Number.isInteger(item));
+  } catch (error) {
+    console.warn('Konnte gespeicherte numerische Auswahl nicht lesen.', error);
+    return [];
+  }
+};
+
+const readStoredStrings = (key: string): string[] => {
+  const raw = localStorage.getItem(key);
+  if (!raw) {
+    return [];
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+
+    return parsed.map((item) => String(item));
+  } catch (error) {
+    console.warn('Konnte gespeicherte Textauswahl nicht lesen.', error);
+    return [];
+  }
+};
+
+const writeStored = (key: string, value: unknown): void => {
+  localStorage.setItem(key, JSON.stringify(value));
+};
+
 export const AdminStaffingPlanPage: React.FunctionComponent = () => {
   const styles = useStyles();
+  const auth = useAppAuth();
   const { data: services } = useServices();
   const { data: surveys } = useSurveys();
   const fetchEventsMutation = useFetchChurchToolsEvents();
@@ -114,34 +169,38 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
 
   const [semester, setSemester] = React.useState<SemesterValue>(getDefaultSemester());
   const [year, setYear] = React.useState<number>(new Date().getFullYear());
-  const [eventFilter, setEventFilter] = React.useState<string>('');
   const [events, setEvents] = React.useState<ChurchToolsEventDto[]>([]);
-  const [showPlannedEntries, setShowPlannedEntries] = React.useState<boolean>(true);
-  const [hiddenServiceIds, setHiddenServiceIds] = React.useState<number[]>([]);
+  const [selectedCalendarKeys, setSelectedCalendarKeys] = React.useState<string[]>(() => readStoredStrings(STORAGE_CALENDAR_KEYS));
+  const [selectedServiceIds, setSelectedServiceIds] = React.useState<number[]>(() => readStoredNumbers(STORAGE_SERVICE_IDS));
+
   const yearOptions = React.useMemo(() => {
     const currentYear = new Date().getFullYear();
     return [currentYear - 1, currentYear, currentYear + 1];
   }, []);
 
-  const plannedEntriesByEventId = React.useMemo(() => {
-    const counts = new Map<number, number>();
-    surveys
-      ?.filter((survey) => survey.status !== 'closed')
-      .forEach((survey) => {
-        survey.dates.forEach((serviceDate) => {
-          counts.set(serviceDate.eventId, (counts.get(serviceDate.eventId) ?? 0) + 1);
-        });
-      });
+  const surveyIds = React.useMemo(() => (surveys ?? []).map((survey) => survey.id), [surveys]);
 
-    return counts;
-  }, [surveys]);
+  const assignmentQueries = useQueries({
+    queries: surveyIds.map((surveyId) => ({
+      queryKey: ['assignments', 'survey', surveyId],
+      queryFn: () => assignmentsApi.getAssignmentsForSurvey(surveyId, auth.token!),
+      enabled: !!auth.token && auth.isAdmin,
+      retry: false,
+    })),
+  });
+
+  const assignmentLoading = assignmentQueries.some((query) => query.isPending);
+  const assignmentErrors = assignmentQueries
+    .map((query) => query.error)
+    .filter((error): error is Error => error instanceof Error);
+  const hasPermissionError = assignmentErrors.some((error) => error instanceof ApiError && error.code === 1003);
+  const assignmentError = assignmentErrors.find((error) => !(error instanceof ApiError && error.code === 1003));
 
   const serviceNameById = React.useMemo(() => {
     const map = new Map<number, string>();
     services?.forEach((service) => {
       map.set(service.id, service.name);
     });
-
     return map;
   }, [services]);
 
@@ -160,66 +219,138 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
     void loadEvents();
   }, [loadEvents]);
 
-  const eventFilteredEvents = React.useMemo(() => {
-    const normalizedFilter = eventFilter.trim().toLowerCase();
-    if (!normalizedFilter) {
-      return events;
-    }
-
-    return events.filter((event) => {
-      const eventMatch = event.name.toLowerCase().includes(normalizedFilter);
-      const calendarMatch = (event.calendarName ?? '').toLowerCase().includes(normalizedFilter);
-      return eventMatch || calendarMatch;
+  const calendarOptions = React.useMemo<CalendarOption[]>(() => {
+    const map = new Map<string, string>();
+    events.forEach((event) => {
+      const key = getCalendarKey(event);
+      const label = event.calendarName ?? (event.calendarId ? `Kalender ${event.calendarId}` : 'Unbekannter Kalender');
+      map.set(key, label);
     });
-  }, [eventFilter, events]);
+
+    return [...map.entries()]
+      .map(([key, label]) => ({ key, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'de-DE'));
+  }, [events]);
+
+  React.useEffect(() => {
+    const availableKeys = calendarOptions.map((option) => option.key);
+    setSelectedCalendarKeys((current) => {
+      const filtered = current.filter((key) => availableKeys.includes(key));
+      if (filtered.length > 0) {
+        return filtered;
+      }
+      return availableKeys;
+    });
+  }, [calendarOptions]);
+
+  React.useEffect(() => {
+    writeStored(STORAGE_CALENDAR_KEYS, selectedCalendarKeys);
+  }, [selectedCalendarKeys]);
+
+  React.useEffect(() => {
+    writeStored(STORAGE_SERVICE_IDS, selectedServiceIds);
+  }, [selectedServiceIds]);
+
+  const selectedCalendarSet = React.useMemo(() => new Set(selectedCalendarKeys), [selectedCalendarKeys]);
+
+  const calendarFilteredEvents = React.useMemo(() => {
+    return events
+      .filter((event) => selectedCalendarSet.has(getCalendarKey(event)))
+      .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+  }, [events, selectedCalendarSet]);
 
   const occurringServiceIds = React.useMemo(() => {
-    const serviceIds = new Set<number>();
-    eventFilteredEvents.forEach((event) => {
-      event.serviceIds.forEach((serviceId) => {
-        serviceIds.add(serviceId);
-      });
+    const ids = new Set<number>();
+    calendarFilteredEvents.forEach((event) => {
+      event.serviceIds.forEach((serviceId) => ids.add(serviceId));
     });
 
-    return [...serviceIds].sort((a, b) => {
+    return [...ids].sort((a, b) => {
       const nameA = serviceNameById.get(a) ?? `Dienst ${a}`;
       const nameB = serviceNameById.get(b) ?? `Dienst ${b}`;
       return nameA.localeCompare(nameB, 'de-DE');
     });
-  }, [eventFilteredEvents, serviceNameById]);
+  }, [calendarFilteredEvents, serviceNameById]);
 
   React.useEffect(() => {
-    setHiddenServiceIds((previous) => previous.filter((serviceId) => occurringServiceIds.includes(serviceId)));
+    setSelectedServiceIds((current) => {
+      const filtered = current.filter((serviceId) => occurringServiceIds.includes(serviceId));
+      if (filtered.length > 0) {
+        return filtered;
+      }
+      return occurringServiceIds;
+    });
   }, [occurringServiceIds]);
 
-  const hiddenServiceSet = React.useMemo(() => new Set(hiddenServiceIds), [hiddenServiceIds]);
+  const selectedServiceSet = React.useMemo(() => new Set(selectedServiceIds), [selectedServiceIds]);
 
   const displayedEvents = React.useMemo(() => {
-    return eventFilteredEvents.filter((event) => {
+    return calendarFilteredEvents.filter((event) => {
       if (event.serviceIds.length === 0) {
         return true;
       }
 
-      return event.serviceIds.some((serviceId) => !hiddenServiceSet.has(serviceId));
+      return event.serviceIds.some((serviceId) => selectedServiceSet.has(serviceId));
     });
-  }, [eventFilteredEvents, hiddenServiceSet]);
+  }, [calendarFilteredEvents, selectedServiceSet]);
+
+  const serviceDateMetaById = React.useMemo(() => {
+    const map = new Map<string, { eventId: number; serviceId: number }>();
+    surveys?.forEach((survey) => {
+      survey.dates.forEach((serviceDate) => {
+        const serviceId = Number(serviceDate.serviceType);
+        if (!Number.isNaN(serviceId)) {
+          map.set(serviceDate.id, { eventId: serviceDate.eventId, serviceId });
+        }
+      });
+    });
+    return map;
+  }, [surveys]);
+
+  const assignments = React.useMemo(() => {
+    return assignmentQueries.flatMap((query) => (query.data ?? []) as AssignmentDto[]);
+  }, [assignmentQueries]);
+
+  const assignedByEventAndService = React.useMemo(() => {
+    const map = new Map<string, Set<string>>();
+
+    assignments.forEach((assignment) => {
+      const meta = serviceDateMetaById.get(assignment.serviceDateId);
+      if (!meta) {
+        return;
+      }
+
+      const key = `${meta.eventId}:${meta.serviceId}`;
+      const existing = map.get(key) ?? new Set<string>();
+      existing.add(assignment.userName);
+      map.set(key, existing);
+    });
+
+    return map;
+  }, [assignments, serviceDateMetaById]);
+
+  const assignedByEvent = React.useMemo(() => {
+    const map = new Map<number, Set<string>>();
+
+    assignedByEventAndService.forEach((names, key) => {
+      const eventId = Number(key.split(':')[0]);
+      const existing = map.get(eventId) ?? new Set<string>();
+      names.forEach((name) => existing.add(name));
+      map.set(eventId, existing);
+    });
+
+    return map;
+  }, [assignedByEventAndService]);
 
   const rows = React.useMemo<StaffingRow[]>(() => {
-    return displayedEvents.map((event) => {
-      const visibleServiceNames = event.serviceIds
-        .filter((serviceId) => !hiddenServiceSet.has(serviceId))
-        .map((serviceId) => serviceNameById.get(serviceId) ?? `Dienst ${serviceId}`);
-
-      return {
-        id: event.id,
-        startDate: formatDateWithTime(event.startDate),
-        name: event.name,
-        calendarDisplay: `${event.calendarName ?? 'Unbekannter Kalender'}${event.calendarId ? ` (${event.calendarId})` : ''}`,
-        servicesDisplay: visibleServiceNames.length > 0 ? visibleServiceNames.join(', ') : 'Keine sichtbaren Dienste',
-        plannedEntries: plannedEntriesByEventId.get(event.id) ?? 0,
-      };
-    });
-  }, [displayedEvents, hiddenServiceSet, plannedEntriesByEventId, serviceNameById]);
+    return displayedEvents.map((event) => ({
+      eventId: event.id,
+      startDate: formatDateWithTime(event.startDate),
+      name: event.name,
+      calendarDisplay: `${event.calendarName ?? 'Unbekannter Kalender'}${event.calendarId ? ` (${event.calendarId})` : ''}`,
+      assignedAll: [...(assignedByEvent.get(event.id) ?? new Set<string>())].sort((a, b) => a.localeCompare(b, 'de-DE')).join(', ') || '—',
+    }));
+  }, [assignedByEvent, displayedEvents]);
 
   const columns = React.useMemo(() => {
     const baseColumns = [
@@ -239,50 +370,50 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
         renderCell: (item) => item.calendarDisplay,
       }),
       createTableColumn<StaffingRow>({
-        columnId: 'servicesDisplay',
-        renderHeaderCell: () => 'Dienste',
-        renderCell: (item) => item.servicesDisplay,
+        columnId: 'assignedAll',
+        renderHeaderCell: () => 'Eingeteilte Personen (gesamt)',
+        renderCell: (item) => item.assignedAll,
       }),
     ];
 
-    if (!showPlannedEntries) {
-      return baseColumns;
-    }
-
-    return [
-      ...baseColumns,
+    const serviceColumns = selectedServiceIds.map((serviceId) =>
       createTableColumn<StaffingRow>({
-        columnId: 'plannedEntries',
-        renderHeaderCell: () => 'Geplante Einsätze (intern)',
-        renderCell: (item) => String(item.plannedEntries),
+        columnId: `service-${serviceId}`,
+        renderHeaderCell: () => serviceNameById.get(serviceId) ?? `Dienst ${serviceId}`,
+        renderCell: (item) => {
+          const names = assignedByEventAndService.get(`${item.eventId}:${serviceId}`);
+          if (!names || names.size === 0) {
+            return '—';
+          }
+
+          return [...names].sort((a, b) => a.localeCompare(b, 'de-DE')).join(', ');
+        },
       }),
-    ];
-  }, [showPlannedEntries]);
+    );
 
-  const toggleServiceVisibility = React.useCallback((serviceId: number, shouldShow: boolean) => {
-    setHiddenServiceIds((current) => {
-      const set = new Set(current);
-      if (shouldShow) {
-        set.delete(serviceId);
-      } else {
-        set.add(serviceId);
-      }
-
-      return [...set];
-    });
-  }, []);
+    return [...baseColumns, ...serviceColumns];
+  }, [assignedByEventAndService, selectedServiceIds, serviceNameById]);
 
   return (
     <div className={styles.container}>
       <Title1>Einsatzplan</Title1>
 
       <div className={styles.filterRow}>
-        <Field label="Events filtern">
-          <Input
-            value={eventFilter}
-            onChange={(_, data) => setEventFilter(data.value)}
-            placeholder="Event- oder Kalendername..."
-          />
+        <Field label="Kalender (Mehrfachauswahl)">
+          <Dropdown
+            multiselect
+            value={`${selectedCalendarKeys.length} ausgewählt`}
+            selectedOptions={selectedCalendarKeys}
+            onOptionSelect={(_, data) => {
+              setSelectedCalendarKeys(data.selectedOptions ?? []);
+            }}
+          >
+            {calendarOptions.map((calendar) => (
+              <Option key={calendar.key} value={calendar.key} text={calendar.label}>
+                {calendar.label}
+              </Option>
+            ))}
+          </Dropdown>
         </Field>
 
         <Field label="Semester">
@@ -295,8 +426,8 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
               }
             }}
           >
-            <Option value="h1">Januar - Juni</Option>
-            <Option value="h2">Juli - Dezember</Option>
+            <Option value="h1" text="Januar - Juni">Januar - Juni</Option>
+            <Option value="h2" text="Juli - Dezember">Juli - Dezember</Option>
           </Dropdown>
         </Field>
 
@@ -327,28 +458,28 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
       <Card className={styles.servicesFilterCard}>
         <Text weight="semibold">Dienste aus gefilterten Events</Text>
         <div className={styles.servicesFilterList}>
-          {occurringServiceIds.map((serviceId) => {
-            const checked = !hiddenServiceSet.has(serviceId);
-            return (
-              <Checkbox
-                key={serviceId}
-                checked={checked}
-                label={serviceNameById.get(serviceId) ?? `Dienst ${serviceId}`}
-                onChange={(_, data) => toggleServiceVisibility(serviceId, !!data.checked)}
-              />
-            );
-          })}
+          {occurringServiceIds.map((serviceId) => (
+            <Checkbox
+              key={serviceId}
+              checked={selectedServiceSet.has(serviceId)}
+              label={serviceNameById.get(serviceId) ?? `Dienst ${serviceId}`}
+              onChange={(_, data) => {
+                const checked = !!data.checked;
+                setSelectedServiceIds((current) => {
+                  const set = new Set(current);
+                  if (checked) {
+                    set.add(serviceId);
+                  } else {
+                    set.delete(serviceId);
+                  }
+                  return [...set].sort((a, b) => a - b);
+                });
+              }}
+            />
+          ))}
           {occurringServiceIds.length === 0 && <Text>Keine Dienste in den gefilterten Events gefunden.</Text>}
         </div>
       </Card>
-
-      <div className={styles.hintRow}>
-        <Checkbox
-          checked={showPlannedEntries}
-          label="Interne geplante Einsätze anzeigen"
-          onChange={(_, data) => setShowPlannedEntries(!!data.checked)}
-        />
-      </div>
 
       {fetchEventsMutation.isError && (
         <Text className={styles.errorText}>
@@ -356,8 +487,20 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
         </Text>
       )}
 
-      {fetchEventsMutation.isPending ? (
-        <Spinner label="Events werden geladen..." />
+      {hasPermissionError && (
+        <Text className={styles.infoText}>
+          Einteilungen konnten teilweise nicht geladen werden, weil für einzelne Umfragen keine Berechtigung vorliegt.
+        </Text>
+      )}
+
+      {assignmentError && (
+        <Text className={styles.errorText}>
+          Fehler beim Laden der Einteilungen: {assignmentError.message}
+        </Text>
+      )}
+
+      {fetchEventsMutation.isPending || assignmentLoading ? (
+        <Spinner label="Daten werden geladen..." />
       ) : (
         <DataGrid items={rows} columns={columns} className={styles.grid}>
           <DataGridHeader>
@@ -375,8 +518,8 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
         </DataGrid>
       )}
 
-      {rows.length === 0 && !fetchEventsMutation.isPending && (
-        <Text className={styles.emptyState}>Keine Events für den gewählten Filter gefunden.</Text>
+      {rows.length === 0 && !fetchEventsMutation.isPending && !assignmentLoading && (
+        <Text className={styles.emptyState}>Keine Events für die aktuelle Auswahl gefunden.</Text>
       )}
     </div>
   );
