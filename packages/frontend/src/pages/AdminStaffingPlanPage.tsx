@@ -114,20 +114,12 @@ const formatDateWithTime = (date: string): string => {
 };
 
 const getCalendarKey = (event: ChurchToolsEventDto): string => event.calendarId ?? '__unknown__';
-const formatCtAssignment = (personId?: string, isAccepted?: boolean): string => {
-  if (!personId) {
+const formatCtAssignment = (personName?: string, isAccepted?: boolean): string => {
+  if (!personName) {
     return 'offen';
   }
 
-  if (isAccepted === true) {
-    return `${personId} (zugesagt)`;
-  }
-
-  if (isAccepted === false) {
-    return `${personId} (abgelehnt)`;
-  }
-
-  return `${personId} (offen)`;
+  return isAccepted ? personName : `${personName} (angefragt)`;
 };
 
 const serializePreferences = (selectedCalendarKeys: string[], selectedServiceIds: number[]): string => {
@@ -359,7 +351,15 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
       startDate: formatDateWithTime(event.startDate),
       name: event.name,
       calendarDisplay: `${event.calendarName ?? 'Unbekannter Kalender'}${event.calendarId ? ` (${event.calendarId})` : ''}`,
-      assignedAll: [...(assignedByEvent.get(event.id) ?? new Set<string>())].sort((a, b) => a.localeCompare(b, 'de-DE')).join(', ') || '—',
+      assignedAll:
+        [
+          ...new Set([
+            ...event.serviceAssignments.flatMap((service) => (service.personName ? [service.personName] : [])),
+            ...(assignedByEvent.get(event.id) ?? []),
+          ]),
+        ]
+          .sort((a, b) => a.localeCompare(b, 'de-DE'))
+          .join(', ') || '—',
     }));
   }, [assignedByEvent, displayedEvents]);
 
@@ -399,13 +399,16 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
         renderHeaderCell: () => serviceNameById.get(serviceId) ?? `Dienst ${serviceId}`,
         renderCell: (item) => {
           const event = eventById.get(item.eventId);
-          const ctService = event?.serviceAssignments.find((service) => service.serviceId === serviceId);
-          if (!ctService) {
+          const ctServices = event?.serviceAssignments.filter((service) => service.serviceId === serviceId) ?? [];
+
+          if (ctServices.length === 0) {
             return '—';
           }
 
-          if (ctService.personId) {
-            return formatCtAssignment(ctService.personId, ctService.isAccepted ?? undefined);
+          if (ctServices.some((service) => service.personName)) {
+            return ctServices
+              .map((service) => formatCtAssignment(service.personName, service.isAccepted))
+              .join(', ');
           }
 
           const names = assignedByEventAndService.get(`${item.eventId}:${serviceId}`);

@@ -87,8 +87,8 @@ public class ChurchToolsService(
                     .Where(es => es.ServiceId.HasValue)
                     .Select(es => new ChurchToolsEventServiceDto(
                         es.ServiceId!.Value,
-                        es.Name ?? $"Dienst {es.ServiceId!.Value}",
                         es.PersonId?.ToString(),
+                        es.Name,
                         es.IsAccepted))],
                 e.Calendar?.DomainIdentifier,
                 e.Calendar?.Title))

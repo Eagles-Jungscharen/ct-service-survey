@@ -5,8 +5,8 @@ namespace EaglesJungscharen.Azure.ServiceSurvey.Models.Dtos;
 /// </summary>
 public record ChurchToolsEventServiceDto(
     int ServiceId,
-    string ServiceName,
     string? PersonId,
+    string? PersonName,
     bool? IsAccepted);
 
 /// <summary>

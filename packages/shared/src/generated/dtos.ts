@@ -37,8 +37,8 @@ export interface ChurchToolsEventDto {
 
 export interface ChurchToolsEventServiceDto {
   serviceId: number;
-  serviceName: string;
   personId?: string;
+  personName?: string;
   isAccepted?: boolean;
 }
 
