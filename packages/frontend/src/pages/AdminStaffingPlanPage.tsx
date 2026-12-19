@@ -237,7 +237,7 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
     const availableKeys = calendarOptions.map((option) => option.key);
     setSelectedCalendarKeys((current) => {
       const filtered = current.filter((key) => availableKeys.includes(key));
-      return filtered.length > 0 ? filtered : availableKeys;
+      return filtered;
     });
   }, [calendarOptions, preferencesReady]);
 
@@ -269,13 +269,12 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
 
     setSelectedServiceIds((current) => {
       const filtered = current.filter((serviceId) => occurringServiceIds.includes(serviceId));
-      return filtered.length > 0 ? filtered : occurringServiceIds;
+      return filtered;
     });
   }, [occurringServiceIds, preferencesReady]);
 
   React.useEffect(() => {
-    // Konnte die Auswahl nicht geladen werden, wird auch nichts überschrieben
-    if (!preferencesReady || !staffingPlanPreferencesQuery.data) {
+    if (!preferencesReady) {
       return;
     }
 
@@ -292,7 +291,7 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [preferencesReady, savePreferences, selectedCalendarKeys, selectedServiceIds, staffingPlanPreferencesQuery.data]);
+  }, [preferencesReady, savePreferences, selectedCalendarKeys, selectedServiceIds]);
 
   const selectedServiceSet = React.useMemo(() => new Set(selectedServiceIds), [selectedServiceIds]);
 

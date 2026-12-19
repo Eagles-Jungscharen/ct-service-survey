@@ -15,7 +15,12 @@ public class StaffingPlanPreferencesService([FromKeyedServices("SurveyStorage")]
         try
         {
             var response = await _preferencesTable.GetByIdAsync(userId, PartitionKey);
-            var entity = response.Entity ?? throw new InvalidOperationException("Präferenzen konnten nicht gelesen werden.");
+            var entity = response.Entity;
+            if (entity == null)
+            {
+                return new StaffingPlanPreferencesDto([], [], DateTime.UtcNow);
+            }
+
             return new StaffingPlanPreferencesDto(
                 entity.SelectedCalendarKeys,
                 entity.SelectedServiceIds,
