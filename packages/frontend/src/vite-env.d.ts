@@ -7,6 +7,7 @@ interface ImportMetaEnv {
   readonly VITE_OIDC_REDIRECT_URI: string
   readonly VITE_OIDC_POST_LOGOUT_REDIRECT_URI: string
   readonly VITE_CHURCHTOOL_ADMIN_GROUP_ID: string
+  readonly VITE_HEADER_LOGO_URL?: string
   readonly VITE_USE_CUSTOM_THEME?: string
   readonly VITE_FLUENT_BRAND_10?: string
   readonly VITE_FLUENT_BRAND_20?: string

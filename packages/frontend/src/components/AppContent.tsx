@@ -1,4 +1,10 @@
 import { makeStyles, tokens, Spinner } from '@fluentui/react-components'
+import {
+  CalendarLtr24Regular,
+  CheckmarkCircle24Regular,
+  People24Regular,
+  TextBulletListSquareSparkleRegular,
+} from '@fluentui/react-icons'
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
 
 import { ProtectedRoute } from './ProtectedRoute'
@@ -25,29 +31,63 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorNeutralBackground3,
   },
   header: {
-    backgroundColor: tokens.colorBrandBackground,
-    color: tokens.colorNeutralForegroundOnBrand,
+    backgroundColor: tokens.colorNeutralBackground1,
+    color: tokens.colorNeutralForeground1,
     padding: `${tokens.spacingVerticalL} ${tokens.spacingHorizontalXL}`,
-    boxShadow: tokens.shadow4,
+    borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorBrandStroke1}`,
+  },
+  headerScroller: {
+    overflowX: 'auto',
   },
   headerContent: {
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: tokens.spacingHorizontalL,
+    minWidth: 'max-content',
+  },
+  brand: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalM,
+  },
+  logo: {
+    width: '32px',
+    height: '32px',
+    objectFit: 'contain',
+    borderRadius: tokens.borderRadiusSmall,
+  },
+  logoFallback: {
+    display: 'inline-flex',
+    color: tokens.colorBrandForeground1,
+  },
+  title: {
+    fontSize: tokens.fontSizeBase400,
+    fontWeight: tokens.fontWeightSemibold,
+    lineHeight: tokens.lineHeightBase400,
   },
   nav: {
     display: 'flex',
-    gap: tokens.spacingHorizontalXL,
-    marginTop: tokens.spacingVerticalM,
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
   },
   navLink: {
-    color: tokens.colorNeutralForegroundOnBrand,
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalXS,
+    color: tokens.colorNeutralForeground2,
     textDecoration: 'none',
     padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM}`,
     borderRadius: tokens.borderRadiusMedium,
     ':hover': {
-      backgroundColor: 'rgba(255, 255, 255, 0.1)',
+      backgroundColor: tokens.colorNeutralBackground2,
+      color: tokens.colorNeutralForeground1,
     },
+  },
+  spacer: {
+    flex: 1,
+  },
+  userMenuContainer: {
+    flexShrink: 0,
   },
   main: {
     flex: 1,
@@ -64,6 +104,7 @@ const useStyles = makeStyles({
 export const AppContent: React.FunctionComponent = () => {
   const styles = useStyles()
   const auth = useAppAuth()
+  const headerLogoUrl = import.meta.env.VITE_HEADER_LOGO_URL?.trim()
 
 
   // Auth-Loading-State
@@ -80,21 +121,34 @@ export const AppContent: React.FunctionComponent = () => {
       <div className={styles.app}>
         {auth.isAuthenticated && (
           <header className={styles.header}>
-            <div className={styles.headerContent}>
-              <h1>ChurchTools Service Survey</h1>
-              <UserMenu />
+            <div className={styles.headerScroller}>
+              <div className={styles.headerContent}>
+                <div className={styles.brand}>
+                  {headerLogoUrl
+                    ? <img src={headerLogoUrl} alt="ChurchTools Service Survey Logo" className={styles.logo} />
+                    : <span className={styles.logoFallback}><CheckmarkCircle24Regular /></span>}
+                  <h1 className={styles.title}>ChurchTools Service Survey</h1>
+                </div>
+                <nav className={styles.nav}>
+                  <Link to="/surveys" className={styles.navLink}>
+                    <TextBulletListSquareSparkleRegular />
+                    <span>Umfragen</span>
+                  </Link>
+                  {auth.isAdmin && <Link to="/admin/surveys" className={styles.navLink}>
+                    <People24Regular />
+                    <span>Verwaltung</span>
+                  </Link>}
+                  {auth.isAdmin && <Link to="/admin/staffing-plan" className={styles.navLink}>
+                    <CalendarLtr24Regular />
+                    <span>Einsatzplan</span>
+                  </Link>}
+                </nav>
+                <div className={styles.spacer} />
+                <div className={styles.userMenuContainer}>
+                  <UserMenu />
+                </div>
+              </div>
             </div>
-            <nav className={styles.nav}>
-              <Link to="/surveys" className={styles.navLink}>
-                Umfragen
-              </Link>
-              {auth.isAdmin && <Link to="/admin/surveys" className={styles.navLink}>
-                Verwaltung
-              </Link>}
-              {auth.isAdmin && <Link to="/admin/staffing-plan" className={styles.navLink}>
-                Einsatzplan
-              </Link>}
-            </nav>
           </header>
         )}
         <main className={styles.main}>
