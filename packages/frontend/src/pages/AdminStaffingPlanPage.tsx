@@ -114,6 +114,21 @@ const formatDateWithTime = (date: string): string => {
 };
 
 const getCalendarKey = (event: ChurchToolsEventDto): string => event.calendarId ?? '__unknown__';
+const formatCtAssignment = (personId?: string, isAccepted?: boolean): string => {
+  if (!personId) {
+    return 'offen';
+  }
+
+  if (isAccepted === true) {
+    return `${personId} (zugesagt)`;
+  }
+
+  if (isAccepted === false) {
+    return `${personId} (abgelehnt)`;
+  }
+
+  return `${personId} (offen)`;
+};
 
 const serializePreferences = (selectedCalendarKeys: string[], selectedServiceIds: number[]): string => {
   return JSON.stringify({
@@ -131,6 +146,7 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
   const { mutateAsync: fetchEvents } = fetchEventsMutation;
   const staffingPlanPreferencesQuery = useStaffingPlanPreferences();
   const savePreferencesMutation = useSaveStaffingPlanPreferences();
+  const { mutate: savePreferences } = savePreferencesMutation;
 
   const [semester, setSemester] = React.useState<SemesterValue>(getDefaultSemester());
   const [year, setYear] = React.useState<number>(new Date().getFullYear());
@@ -138,7 +154,7 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
   const [selectedCalendarKeys, setSelectedCalendarKeys] = React.useState<string[]>([]);
   const [selectedServiceIds, setSelectedServiceIds] = React.useState<number[]>([]);
 
-  const hasInitializedPreferencesRef = React.useRef(false);
+  const [preferencesReady, setPreferencesReady] = React.useState(false);
   const lastSavedPreferencesRef = React.useRef<string>('');
 
   const yearOptions = React.useMemo(() => {
@@ -201,33 +217,29 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
   }, [events]);
 
   React.useEffect(() => {
-    if (!staffingPlanPreferencesQuery.data || hasInitializedPreferencesRef.current) {
+    if (preferencesReady || staffingPlanPreferencesQuery.isPending) {
       return;
     }
 
-    const initialCalendarKeys = staffingPlanPreferencesQuery.data.selectedCalendarKeys ?? [];
-    const initialServiceIds = staffingPlanPreferencesQuery.data.selectedServiceIds ?? [];
+    const initialCalendarKeys = staffingPlanPreferencesQuery.data?.selectedCalendarKeys ?? [];
+    const initialServiceIds = staffingPlanPreferencesQuery.data?.selectedServiceIds ?? [];
     setSelectedCalendarKeys(initialCalendarKeys);
     setSelectedServiceIds(initialServiceIds);
     lastSavedPreferencesRef.current = serializePreferences(initialCalendarKeys, initialServiceIds);
-    hasInitializedPreferencesRef.current = true;
-  }, [staffingPlanPreferencesQuery.data]);
+    setPreferencesReady(true);
+  }, [preferencesReady, staffingPlanPreferencesQuery.data, staffingPlanPreferencesQuery.isPending]);
 
   React.useEffect(() => {
-    if (!hasInitializedPreferencesRef.current) {
+    if (!preferencesReady || calendarOptions.length === 0) {
       return;
     }
 
     const availableKeys = calendarOptions.map((option) => option.key);
     setSelectedCalendarKeys((current) => {
       const filtered = current.filter((key) => availableKeys.includes(key));
-      if (filtered.length > 0) {
-        return filtered;
-      }
-
-      return availableKeys;
+      return filtered.length > 0 ? filtered : availableKeys;
     });
-  }, [calendarOptions]);
+  }, [calendarOptions, preferencesReady]);
 
   const selectedCalendarSet = React.useMemo(() => new Set(selectedCalendarKeys), [selectedCalendarKeys]);
 
@@ -240,7 +252,7 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
   const occurringServiceIds = React.useMemo(() => {
     const ids = new Set<number>();
     calendarFilteredEvents.forEach((event) => {
-      event.serviceIds.forEach((serviceId) => ids.add(serviceId));
+      event.serviceAssignments.forEach((service) => ids.add(service.serviceId));
     });
 
     return [...ids].sort((a, b) => {
@@ -251,22 +263,19 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
   }, [calendarFilteredEvents, serviceNameById]);
 
   React.useEffect(() => {
-    if (!hasInitializedPreferencesRef.current) {
+    if (!preferencesReady || occurringServiceIds.length === 0) {
       return;
     }
 
     setSelectedServiceIds((current) => {
       const filtered = current.filter((serviceId) => occurringServiceIds.includes(serviceId));
-      if (filtered.length > 0) {
-        return filtered;
-      }
-
-      return occurringServiceIds;
+      return filtered.length > 0 ? filtered : occurringServiceIds;
     });
-  }, [occurringServiceIds]);
+  }, [occurringServiceIds, preferencesReady]);
 
   React.useEffect(() => {
-    if (!hasInitializedPreferencesRef.current) {
+    // Konnte die Auswahl nicht geladen werden, wird auch nichts überschrieben
+    if (!preferencesReady || !staffingPlanPreferencesQuery.data) {
       return;
     }
 
@@ -276,33 +285,24 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
     }
 
     const timeoutId = window.setTimeout(() => {
-      savePreferencesMutation.mutate(
-        {
-          selectedCalendarKeys,
-          selectedServiceIds,
-        },
-        {
-          onSuccess: () => {
-            lastSavedPreferencesRef.current = currentSerialized;
-          },
-        },
-      );
+      lastSavedPreferencesRef.current = currentSerialized;
+      savePreferences({ selectedCalendarKeys, selectedServiceIds });
     }, 350);
 
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [savePreferencesMutation, selectedCalendarKeys, selectedServiceIds]);
+  }, [preferencesReady, savePreferences, selectedCalendarKeys, selectedServiceIds, staffingPlanPreferencesQuery.data]);
 
   const selectedServiceSet = React.useMemo(() => new Set(selectedServiceIds), [selectedServiceIds]);
 
   const displayedEvents = React.useMemo(() => {
     return calendarFilteredEvents.filter((event) => {
-      if (event.serviceIds.length === 0) {
+      if (event.serviceAssignments.length === 0) {
         return true;
       }
 
-      return event.serviceIds.some((serviceId) => selectedServiceSet.has(serviceId));
+      return event.serviceAssignments.some((service) => selectedServiceSet.has(service.serviceId));
     });
   }, [calendarFilteredEvents, selectedServiceSet]);
 
@@ -364,6 +364,12 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
     }));
   }, [assignedByEvent, displayedEvents]);
 
+  const eventById = React.useMemo(() => {
+    const map = new Map<number, ChurchToolsEventDto>();
+    displayedEvents.forEach((event) => map.set(event.id, event));
+    return map;
+  }, [displayedEvents]);
+
   const columns = React.useMemo(() => {
     const baseColumns = [
       createTableColumn<StaffingRow>({
@@ -393,9 +399,19 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
         columnId: `service-${serviceId}`,
         renderHeaderCell: () => serviceNameById.get(serviceId) ?? `Dienst ${serviceId}`,
         renderCell: (item) => {
+          const event = eventById.get(item.eventId);
+          const ctService = event?.serviceAssignments.find((service) => service.serviceId === serviceId);
+          if (!ctService) {
+            return '—';
+          }
+
+          if (ctService.personId) {
+            return formatCtAssignment(ctService.personId, ctService.isAccepted ?? undefined);
+          }
+
           const names = assignedByEventAndService.get(`${item.eventId}:${serviceId}`);
           if (!names || names.size === 0) {
-            return '—';
+            return 'offen';
           }
 
           return [...names].sort((a, b) => a.localeCompare(b, 'de-DE')).join(', ');
@@ -404,7 +420,7 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
     );
 
     return [...baseColumns, ...serviceColumns];
-  }, [assignedByEventAndService, selectedServiceIds, serviceNameById]);
+  }, [assignedByEventAndService, eventById, selectedServiceIds, serviceNameById]);
 
   const isLoading = fetchEventsMutation.isPending || assignmentLoading || staffingPlanPreferencesQuery.isLoading;
 

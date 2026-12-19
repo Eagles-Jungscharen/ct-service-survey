@@ -37,6 +37,7 @@ var exportedTypes = new[]
     typeof(MyAssignmentDto),
     typeof(ServiceDto),
     // ChurchTools Integration DTOs
+    typeof(ChurchToolsEventServiceDto),
     typeof(ChurchToolsEventDto),
     typeof(FetchEventsRequest),
     typeof(FetchEventsResponse),

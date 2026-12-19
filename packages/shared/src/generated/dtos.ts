@@ -30,8 +30,16 @@ export interface ChurchToolsEventDto {
   name: string;
   startDate: string;
   serviceIds: number[];
+  serviceAssignments: ChurchToolsEventServiceDto[];
   calendarId?: string;
   calendarName?: string;
+}
+
+export interface ChurchToolsEventServiceDto {
+  serviceId: number;
+  serviceName: string;
+  personId?: string;
+  isAccepted?: boolean;
 }
 
 export interface CreateServiceDateRequest {

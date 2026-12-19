@@ -83,6 +83,13 @@ public class ChurchToolsService(
                     .Where(es => es.ServiceId.HasValue)
                     .Select(es => es.ServiceId!.Value)
                     .Distinct()],
+                [.. e.EventServices!
+                    .Where(es => es.ServiceId.HasValue)
+                    .Select(es => new ChurchToolsEventServiceDto(
+                        es.ServiceId!.Value,
+                        es.Name ?? $"Dienst {es.ServiceId!.Value}",
+                        es.PersonId?.ToString(),
+                        es.IsAccepted))],
                 e.Calendar?.DomainIdentifier,
                 e.Calendar?.Title))
             .OrderBy(e => e.StartDate)
