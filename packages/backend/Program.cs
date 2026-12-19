@@ -11,6 +11,7 @@ using EaglesJungscharen.Azure.ChurchToolIDPServices.Middleware;
 using Microsoft.Azure.Functions.Worker.Builder;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using EaglesJungscharen.Azure.ChurchToolIDPServices.Services;
 
 var builder = FunctionsApplication.CreateBuilder(args);
 
@@ -48,6 +49,8 @@ services.AddChurchToolIDPServices(
     oidcAuthorityUrl: oidcAuthorityUrl,
     churchToolIDPStorageConnectionString: idpStorageConnectionString
 );
+services.AddHttpClient<ChurchToolsClientFactory>()
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false });
 
 // Azure Table Storage for Survey Data
 var surveyStorageConnectionString = configuration["AzureWebJobsStorage"]
