@@ -1,5 +1,6 @@
 import { Button, Menu, MenuItem, MenuList, MenuPopover, MenuTrigger, makeStyles, tokens } from '@fluentui/react-components'
 import { PersonRegular, SignOutRegular } from '@fluentui/react-icons'
+import { useNavigate } from 'react-router-dom'
 
 import { useAppAuth } from '../hooks/useAppAuthContext'
 
@@ -14,6 +15,7 @@ const useStyles = makeStyles({
 
 export const UserMenu: React.FunctionComponent = () => {
   const styles = useStyles();
+  const navigate = useNavigate();
   const { isAuthenticated, displayName, isAdmin, login, logout } = useAppAuth();
 
   // Nicht angemeldet - Login-Button
@@ -46,6 +48,9 @@ export const UserMenu: React.FunctionComponent = () => {
       </MenuTrigger>
       <MenuPopover>
         <MenuList>
+          <MenuItem icon={<PersonRegular />} onClick={() => navigate('/profile')}>
+            Profil
+          </MenuItem>
           <MenuItem icon={<SignOutRegular />} onClick={logout}>
             Abmelden
           </MenuItem>

@@ -154,6 +154,7 @@ sequenceDiagram
 
 **Public Endpoints:**
 - `GET /api/me` - Current User
+- `/profile` - Geschützte Profilseite (Backend-Daten über `/api/me` und `/api/services`)
 - `GET /api/surveys` - Liste aller Umfragen
 - `GET /api/surveys/{id}` - Einzelne Umfrage
 - `POST /api/surveys/{id}/responses` - Rückmeldung einreichen

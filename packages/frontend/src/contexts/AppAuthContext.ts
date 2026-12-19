@@ -6,6 +6,7 @@ export interface AppAuthContextValue {
   isLoading: boolean
   isAdmin: boolean
   groups: GroupDto[]
+  editableServiceGroupIds: number[]
   displayName: string
   userId: string
   token: string | null

@@ -34,7 +34,7 @@ public class ChurchToolsService(
 
         var services = servicesResponse.Data
             .Where(s => s.Id.HasValue && !string.IsNullOrEmpty(s.Name))
-            .Select(s => new ServiceDto(s.Id!.Value, s.Name!))
+            .Select(s => new ServiceDto(s.Id!.Value, s.Name!, s.ServiceGroupId))
             .OrderBy(s => s.Name)
             .ToList();
 

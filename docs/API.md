@@ -58,7 +58,8 @@ Gibt Informationen über den aktuell eingeloggten Benutzer zurück.
       "id": "1",
       "title": "Teamleiter"
     }
-  ]
+  ],
+  "editableServiceGroupIds": [12, 15]
 }
 ```
 
@@ -69,6 +70,7 @@ Gibt Informationen über den aktuell eingeloggten Benutzer zurück.
 - `groups` (GroupDto[]): ChurchTools-Gruppen des Benutzers
   - `id` (string): Gruppen-ID
   - `title` (string): Gruppenname
+- `editableServiceGroupIds` (number[]): IDs der Dienstgruppen, deren Dienste der Benutzer planend bearbeiten darf
 
 **Fehler:**
 - `401 Unauthorized` (Code 1001) - Nicht authentifiziert
@@ -311,11 +313,9 @@ Liste aller verfügbaren Dienste (aus ChurchTools).
 ```json
 [
   {
-    "id": "worship-leader",
+    "id": 5,
     "name": "Lobpreis",
-    "churchToolsServiceId": "5",
-    "description": "Lobpreis-Team",
-    "isActive": true
+    "serviceGroupId": 12
   }
 ]
 ```

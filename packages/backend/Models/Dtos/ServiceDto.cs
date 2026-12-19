@@ -5,4 +5,5 @@ namespace EaglesJungscharen.Azure.ServiceSurvey.Models.Dtos;
 /// </summary>
 public record ServiceDto(
     int Id,
-    string Name);
+    string Name,
+    int? ServiceGroupId);

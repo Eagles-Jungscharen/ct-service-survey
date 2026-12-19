@@ -83,6 +83,7 @@ export interface MeDto {
   displayName: string;
   isAdmin: boolean;
   groups: GroupDto[];
+  editableServiceGroupIds: number[];
 }
 
 export interface MyAssignmentDto {
@@ -148,6 +149,7 @@ export interface ServiceDateResponseRequest {
 export interface ServiceDto {
   id: number;
   name: string;
+  serviceGroupId?: number;
 }
 
 export interface StaffingPlanPreferencesDto {

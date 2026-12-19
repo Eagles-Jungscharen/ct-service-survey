@@ -12,6 +12,7 @@ import { CallbackPage } from '../pages/CallbackPage'
 import { CreateSurveyWizard } from '../pages/CreateSurveyWizard'
 import { HomePage } from '../pages/HomePage'
 import { MySurveysListPage } from '../pages/MySurveysListPage'
+import { ProfilePage } from '../pages/ProfilePage'
 import { SurveyByTagPage } from '../pages/SurveyByTagPage'
 import { SurveyDetailPage } from '../pages/SurveyDetailPage'
 import { SurveysListPage } from '../pages/SurveysListPage'
@@ -118,6 +119,14 @@ export const AppContent: React.FunctionComponent = () => {
               element={
                 <ProtectedRoute>
                   <SurveyDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <ProfilePage />
                 </ProtectedRoute>
               }
             />

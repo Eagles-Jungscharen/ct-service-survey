@@ -41,6 +41,27 @@ public class MeService(
 
         var isAdmin = groups.Any(g => g.Id == _config.ChurchToolAdminGroupId);
 
-        return new MeDto(userId, displayName, isAdmin, groups);
+        List<int> editableServiceGroupIds;
+        try
+        {
+            var permissionsResponse = await ctClient.Permissions.Global.GetAsGlobalGetResponseAsync();
+            editableServiceGroupIds = permissionsResponse?.Data?.Churchservice?.EditServicegroup
+                ?.Where(id => id.HasValue)
+                .Select(id => Convert.ToInt32(id!.Value))
+                .Distinct()
+                .Order()
+                .ToList() ?? [];
+        }
+        catch (Exception ex)
+        {
+            // Berechtigungsabfrage darf den Profilaufruf nicht komplett unbrauchbar machen.
+            _logger.LogError(ex, "Fehler beim Abrufen der bearbeitbaren Dienstgruppen.");
+            editableServiceGroupIds = [];
+        }
+
+        editableServiceGroupIds.ForEach(id =>
+            _logger.LogInformation("CHURCHTOOL editable service group: Id={ServiceGroupId}", id));
+
+        return new MeDto(userId, displayName, isAdmin, groups, editableServiceGroupIds);
     }
 }

@@ -21,13 +21,13 @@ public class ServicesFunction(ILogger<ServicesFunction> logger, IChurchToolsServ
 
     /// <summary>
     /// GET /api/services - Holt alle verfügbaren Services (Dienste) aus ChurchTools
-    /// Nur für Admins zugänglich
+    /// Für angemeldete Benutzer zugänglich
     /// </summary>
     [Function("GetServices")]
     public async Task<IActionResult> GetServices(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "services")] HttpRequest req)
     {
-        return await ExecuteAsAdminAsync(req, async (request, meDto) =>
+        return await ExecuteAsync(req, async (request, meDto) =>
         {
             try
             {

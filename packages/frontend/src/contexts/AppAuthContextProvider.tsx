@@ -44,12 +44,13 @@ export const AppAuthContextProvider: React.FunctionComponent<React.PropsWithChil
     isLoading: oidc.isLoading || meLoading,
     isAdmin: me?.isAdmin ?? false,
     groups: me?.groups ?? [],
+    editableServiceGroupIds: me?.editableServiceGroupIds ?? [],
     displayName: me?.displayName ?? oidc.user?.profile.name ?? '',
     userId: me?.userId ?? '',
     token,
     login,
     logout,
-  }), [oidc.isAuthenticated, oidc.isLoading, oidc.user?.profile.name, meLoading, me?.isAdmin, me?.groups, me?.displayName, me?.userId, token, login, logout]);
+  }), [oidc.isAuthenticated, oidc.isLoading, oidc.user?.profile.name, meLoading, me?.isAdmin, me?.groups, me?.editableServiceGroupIds, me?.displayName, me?.userId, token, login, logout]);
 
   return <AppAuthContext.Provider value={value}>{children}</AppAuthContext.Provider>;
 };
