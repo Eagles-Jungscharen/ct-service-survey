@@ -62,6 +62,7 @@ var responsesTable = surveyTableService.CreateAndRegisterTableClient<ResponseEnt
 var responsesAnswerStateTable = surveyTableService.CreateAndRegisterTableClient<ResponseAnswerStateEntity>("ResponsesAnswerState");
 var assignmentsTable = surveyTableService.CreateAndRegisterTableClient<AssignmentEntity>("Assignments");
 var servicesTable = surveyTableService.CreateAndRegisterTableClient<ServiceEntity>("Services");
+var staffingPlanPreferencesTable = surveyTableService.CreateAndRegisterTableClient<StaffingPlanPreferencesEntity>("StaffingPlanPreferences");
 
 // Register individual TableClients as Keyed Services
 services.AddKeyedSingleton("SurveyStorage", surveyTableService);
@@ -72,6 +73,7 @@ services.AddScoped<IResponseService, ResponseService>();
 services.AddScoped<IAssignmentService, AssignmentService>();
 services.AddScoped<IMeService, MeService>();
 services.AddScoped<IChurchToolsService, ChurchToolsService>();
+services.AddScoped<IStaffingPlanPreferencesService, StaffingPlanPreferencesService>();
 services.AddScoped<AccessTagGenerator>();
 builder.UseMiddleware<JwtValidationMiddleware>();
 builder.UseMiddleware<ChurchToolReferenceMiddleware>();

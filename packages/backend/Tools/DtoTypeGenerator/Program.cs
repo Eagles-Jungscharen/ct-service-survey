@@ -11,6 +11,8 @@ var exportedTypes = new[]
     typeof(ErrorRecord),
     typeof(MeDto),
     typeof(GroupDto),
+    typeof(StaffingPlanPreferencesDto),
+    typeof(SaveStaffingPlanPreferencesRequest),
     // Legacy DTOs (wird später entfernt)
     typeof(SurveyRequestDto),
     typeof(SurveyRequestStatus),

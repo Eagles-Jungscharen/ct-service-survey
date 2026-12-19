@@ -110,6 +110,11 @@ export interface ResponseDto {
   updatedAt: string;
 }
 
+export interface SaveStaffingPlanPreferencesRequest {
+  selectedCalendarKeys: string[];
+  selectedServiceIds: number[];
+}
+
 export interface ServiceDateAssignmentRequest {
   serviceDateId: string;
   userIds: string[];
@@ -135,6 +140,12 @@ export interface ServiceDateResponseRequest {
 export interface ServiceDto {
   id: number;
   name: string;
+}
+
+export interface StaffingPlanPreferencesDto {
+  selectedCalendarKeys: string[];
+  selectedServiceIds: number[];
+  updatedAt: string;
 }
 
 export interface SubmitAssignmentsRequest {

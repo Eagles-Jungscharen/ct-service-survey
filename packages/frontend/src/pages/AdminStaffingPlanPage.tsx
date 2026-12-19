@@ -23,6 +23,7 @@ import { useQueries } from '@tanstack/react-query';
 import React from 'react';
 
 import { useAppAuth } from '../hooks/useAppAuthContext';
+import { useSaveStaffingPlanPreferences, useStaffingPlanPreferences } from '../hooks/useStaffingPlanPreferences';
 import { useServices } from '../hooks/useServices';
 import { useSurveys, useFetchChurchToolsEvents } from '../hooks/useSurveys';
 import { assignmentsApi } from '../services/api';
@@ -42,9 +43,6 @@ interface CalendarOption {
   key: string;
   label: string;
 }
-
-const STORAGE_CALENDAR_KEYS = 'staffing-plan-selected-calendar-keys';
-const STORAGE_SERVICE_IDS = 'staffing-plan-selected-service-ids';
 
 const useStyles = makeStyles({
   container: {
@@ -117,46 +115,11 @@ const formatDateWithTime = (date: string): string => {
 
 const getCalendarKey = (event: ChurchToolsEventDto): string => event.calendarId ?? '__unknown__';
 
-const readStoredNumbers = (key: string): number[] => {
-  const raw = localStorage.getItem(key);
-  if (!raw) {
-    return [];
-  }
-
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-
-    return parsed.map((item) => Number(item)).filter((item) => Number.isInteger(item));
-  } catch (error) {
-    console.warn('Konnte gespeicherte numerische Auswahl nicht lesen.', error);
-    return [];
-  }
-};
-
-const readStoredStrings = (key: string): string[] => {
-  const raw = localStorage.getItem(key);
-  if (!raw) {
-    return [];
-  }
-
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-
-    return parsed.map((item) => String(item));
-  } catch (error) {
-    console.warn('Konnte gespeicherte Textauswahl nicht lesen.', error);
-    return [];
-  }
-};
-
-const writeStored = (key: string, value: unknown): void => {
-  localStorage.setItem(key, JSON.stringify(value));
+const serializePreferences = (selectedCalendarKeys: string[], selectedServiceIds: number[]): string => {
+  return JSON.stringify({
+    selectedCalendarKeys: [...selectedCalendarKeys].sort((a, b) => a.localeCompare(b, 'de-DE')),
+    selectedServiceIds: [...selectedServiceIds].sort((a, b) => a - b),
+  });
 };
 
 export const AdminStaffingPlanPage: React.FunctionComponent = () => {
@@ -166,12 +129,17 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
   const { data: surveys } = useSurveys();
   const fetchEventsMutation = useFetchChurchToolsEvents();
   const { mutateAsync: fetchEvents } = fetchEventsMutation;
+  const staffingPlanPreferencesQuery = useStaffingPlanPreferences();
+  const savePreferencesMutation = useSaveStaffingPlanPreferences();
 
   const [semester, setSemester] = React.useState<SemesterValue>(getDefaultSemester());
   const [year, setYear] = React.useState<number>(new Date().getFullYear());
   const [events, setEvents] = React.useState<ChurchToolsEventDto[]>([]);
-  const [selectedCalendarKeys, setSelectedCalendarKeys] = React.useState<string[]>(() => readStoredStrings(STORAGE_CALENDAR_KEYS));
-  const [selectedServiceIds, setSelectedServiceIds] = React.useState<number[]>(() => readStoredNumbers(STORAGE_SERVICE_IDS));
+  const [selectedCalendarKeys, setSelectedCalendarKeys] = React.useState<string[]>([]);
+  const [selectedServiceIds, setSelectedServiceIds] = React.useState<number[]>([]);
+
+  const hasInitializedPreferencesRef = React.useRef(false);
+  const lastSavedPreferencesRef = React.useRef<string>('');
 
   const yearOptions = React.useMemo(() => {
     const currentYear = new Date().getFullYear();
@@ -233,23 +201,33 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
   }, [events]);
 
   React.useEffect(() => {
+    if (!staffingPlanPreferencesQuery.data || hasInitializedPreferencesRef.current) {
+      return;
+    }
+
+    const initialCalendarKeys = staffingPlanPreferencesQuery.data.selectedCalendarKeys ?? [];
+    const initialServiceIds = staffingPlanPreferencesQuery.data.selectedServiceIds ?? [];
+    setSelectedCalendarKeys(initialCalendarKeys);
+    setSelectedServiceIds(initialServiceIds);
+    lastSavedPreferencesRef.current = serializePreferences(initialCalendarKeys, initialServiceIds);
+    hasInitializedPreferencesRef.current = true;
+  }, [staffingPlanPreferencesQuery.data]);
+
+  React.useEffect(() => {
+    if (!hasInitializedPreferencesRef.current) {
+      return;
+    }
+
     const availableKeys = calendarOptions.map((option) => option.key);
     setSelectedCalendarKeys((current) => {
       const filtered = current.filter((key) => availableKeys.includes(key));
       if (filtered.length > 0) {
         return filtered;
       }
+
       return availableKeys;
     });
   }, [calendarOptions]);
-
-  React.useEffect(() => {
-    writeStored(STORAGE_CALENDAR_KEYS, selectedCalendarKeys);
-  }, [selectedCalendarKeys]);
-
-  React.useEffect(() => {
-    writeStored(STORAGE_SERVICE_IDS, selectedServiceIds);
-  }, [selectedServiceIds]);
 
   const selectedCalendarSet = React.useMemo(() => new Set(selectedCalendarKeys), [selectedCalendarKeys]);
 
@@ -273,14 +251,48 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
   }, [calendarFilteredEvents, serviceNameById]);
 
   React.useEffect(() => {
+    if (!hasInitializedPreferencesRef.current) {
+      return;
+    }
+
     setSelectedServiceIds((current) => {
       const filtered = current.filter((serviceId) => occurringServiceIds.includes(serviceId));
       if (filtered.length > 0) {
         return filtered;
       }
+
       return occurringServiceIds;
     });
   }, [occurringServiceIds]);
+
+  React.useEffect(() => {
+    if (!hasInitializedPreferencesRef.current) {
+      return;
+    }
+
+    const currentSerialized = serializePreferences(selectedCalendarKeys, selectedServiceIds);
+    if (currentSerialized === lastSavedPreferencesRef.current) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      savePreferencesMutation.mutate(
+        {
+          selectedCalendarKeys,
+          selectedServiceIds,
+        },
+        {
+          onSuccess: () => {
+            lastSavedPreferencesRef.current = currentSerialized;
+          },
+        },
+      );
+    }, 350);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [savePreferencesMutation, selectedCalendarKeys, selectedServiceIds]);
 
   const selectedServiceSet = React.useMemo(() => new Set(selectedServiceIds), [selectedServiceIds]);
 
@@ -394,6 +406,8 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
     return [...baseColumns, ...serviceColumns];
   }, [assignedByEventAndService, selectedServiceIds, serviceNameById]);
 
+  const isLoading = fetchEventsMutation.isPending || assignmentLoading || staffingPlanPreferencesQuery.isLoading;
+
   return (
     <div className={styles.container}>
       <Title1>Einsatzplan</Title1>
@@ -487,6 +501,18 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
         </Text>
       )}
 
+      {staffingPlanPreferencesQuery.error instanceof Error && (
+        <Text className={styles.errorText}>
+          Fehler beim Laden der gespeicherten Auswahl: {staffingPlanPreferencesQuery.error.message}
+        </Text>
+      )}
+
+      {savePreferencesMutation.error instanceof Error && (
+        <Text className={styles.errorText}>
+          Fehler beim Speichern der Auswahl: {savePreferencesMutation.error.message}
+        </Text>
+      )}
+
       {hasPermissionError && (
         <Text className={styles.infoText}>
           Einteilungen konnten teilweise nicht geladen werden, weil für einzelne Umfragen keine Berechtigung vorliegt.
@@ -499,7 +525,7 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
         </Text>
       )}
 
-      {fetchEventsMutation.isPending || assignmentLoading ? (
+      {isLoading ? (
         <Spinner label="Daten werden geladen..." />
       ) : (
         <DataGrid items={rows} columns={columns} className={styles.grid}>
@@ -518,7 +544,7 @@ export const AdminStaffingPlanPage: React.FunctionComponent = () => {
         </DataGrid>
       )}
 
-      {rows.length === 0 && !fetchEventsMutation.isPending && !assignmentLoading && (
+      {rows.length === 0 && !isLoading && (
         <Text className={styles.emptyState}>Keine Events für die aktuelle Auswahl gefunden.</Text>
       )}
     </div>
